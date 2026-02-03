@@ -1,0 +1,8 @@
+[MASTER]
+ignore=venv,tests,build,dist
+
+[MESSAGES CONTROL]
+disable=C0114, C0115, C0116, W0621, R0903, R0913,  R0914,  R0917,  E1101
+
+[FORMAT]
+max-line-length=100

@@ -1,0 +1,61 @@
+services:           # Определяет сервисы (контейнеры)
+  msr-db:           # Сервис PostgreSQL базы данных
+    container_name: msr-db  # Имя контейнера
+    image: postgres:13      # Образ для запуска
+    env_file:
+      - .env        # Загружает переменные из .env файла
+    ports:
+       - "${POSTGRES_PORT}:${POSTGRES_PORT}"    # Пробрасывает порт 5432 контейнера на порт 5432 хоста
+    healthcheck:            # Проверка здоровья
+      test: ["CMD-SHELL", "pg_isready -U postgres -d my-shows-rating"]
+      # Проверяет, готова ли база данных
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network  # Подключает к сети test-network
+
+  msr-backend:      # Сервис бэкенда
+    container_name: msr-backend
+    image: gitlab.qa.studio:5050/manual-qa/my-shows-rating/backend:v1.0.0
+    env_file:
+      - .env
+    ports:
+      - "${PORT}:${PORT}"  # ${PORT} берется из .env файла (8000)
+    depends_on:                 # Зависимости
+      msr-db:
+        condition: service_healthy  # Ждет, пока база будет здоровой
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; s = socket.socket(); 
+          s.settimeout(2); result = s.connect_ex(('localhost', 8000)); 
+          s.close(); exit(result)"]
+      # Проверяет доступность API
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - test-network
+
+  api-tests:
+    container_name: api-tests
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      msr-backend:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      MY_SHOWS_HOST: http://msr-backend:8000/api/v1
+      BASE_URL: http://msr-backend:8000
+      DB_HOST: msr-db
+    volumes:
+      - ./allure-results:/app/allure-results
+    command: [ "pytest", "-v", "--alluredir=/app/allure-results" ]
+    networks:
+      - test-network
+
+networks:
+  test-network:
+    driver: bridge

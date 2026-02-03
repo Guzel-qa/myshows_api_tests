@@ -1,0 +1,8 @@
+[flake8]
+exclude = venv,tests,build,dist
+
+ignore =
+    E128,
+    E401
+
+max-line-length=120

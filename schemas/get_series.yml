@@ -1,0 +1,25 @@
+type: array
+additionalProperties: false
+items:
+    type: object
+    additionalProperties: false
+    properties:
+      id:
+        type: integer
+      name:
+        type: string
+      photo:
+        type: string
+      rating:
+        type: integer
+      status:
+        type: string
+      review:
+        type: string
+
+required:
+  - id
+  - name
+  - status
+
+
